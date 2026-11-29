@@ -1,4 +1,4 @@
-import {Passport,RawPort,pair,maintain} from './passport-serial.mjs';
+import {Passport,RawPort,pair,maintain,migrateAddress} from './passport-serial.mjs';
 
 const el=id=>document.getElementById(id);
 const tell=text=>{el('notice').textContent=text;};
@@ -24,6 +24,7 @@ async function api(path,body,headers={}) {
 }
 function networkFields() {
   el('credentials').hidden=el('reuse').checked;
+  el('address-update').hidden=el('reuse-label').hidden;
   el('repair').hidden=el('reuse-label').hidden;
   el('ssid').required=!el('reuse').checked;
 }
@@ -51,7 +52,7 @@ async function load() {
     label.append(document.createTextNode(pet.name));el('choices').append(label);
   }
   el('empty').hidden=pets.length>0;
-  el('host').value=status.host||'';
+  el('host').value=status.wifi_host||status.suggested_host||status.host||'';
   if (!status.host) el('address-details').open=true;
   el('confirm').hidden=!status.pending_ticket;
   el('reuse-label').hidden=!status.paired;
@@ -110,23 +111,29 @@ el('pairing-form').onsubmit=async event=>{
 async function recover(mode) {
   if (busy)return;
   const repair=mode==='wifi';
+  const address=mode==='address';
   if (repair && el('reuse').checked) {
     el('reuse').checked=false;networkFields();el('ssid').focus();
     tell('填好新的家庭网络后，再点一次「只修复这台挂件的 Wi-Fi」。');return;
   }
   const network=repair?{ssid:el('ssid').value,password:el('password').value}:null;
   if (repair && !network.ssid) {tell('请先填写新的家庭 Wi-Fi 名称和密码。');el('ssid').focus();return;}
-  busy=true;el('write').disabled=el('repair').disabled=el('confirm').disabled=true;
+  busy=true;el('address-update').disabled=el('write').disabled=el('repair').disabled=el('confirm').disabled=true;
   let device;
   const unload=e=>{e.preventDefault();e.returnValue='';};
   const leave=()=>device?.close().catch(()=>{});
   window.addEventListener('beforeunload',unload);window.addEventListener('pagehide',leave);
   try {
-    if (!repair && confirmation) {
+    if (mode==='confirm' && confirmation) {
       await api('/api/passport/confirm',{ticket:confirmation});
     } else {
       const port=await navigator.serial.requestPort({filters:[{usbVendorId:0x303a,usbProductId:0x1001}]});
       device=new Passport(new RawPort(port));
+      if (address) {
+        const name=await migrateAddress(device,api,el('host').value.trim());
+        tell('连接地址已更新为 '+name+'。可以拔线，原伙伴和离线记录会继续同步。');
+        return;
+      }
       if (!await maintain(device,api,network)) {
         tell('当前挂件仍在使用原图集，或上次配对已经完成。可以重新选宠写入。');return;
       }
@@ -134,14 +141,15 @@ async function recover(mode) {
     confirmation=null;el('confirm').hidden=true;
     if (repair) {
       el('password').value='';el('reuse').checked=true;networkFields();
-      tell('家庭 Wi-Fi 已更新。原来的宠物和记录留在挂件上，连回小屋就会继续同步。');
+      tell('家庭 Wi-Fi 已更新。若换了家庭网络或电脑地址，请在挂件连上 Wi-Fi 后点「只更新连接地址」。');
     } else {await load();tell('小屋已确认当前挂件的图集。');}
   } catch(error){tell(error.name==='NotFoundError'?'已取消设备选择。':error.message);}
   finally {
     window.removeEventListener('beforeunload',unload);window.removeEventListener('pagehide',leave);
-    busy=false;el('write').disabled=el('repair').disabled=el('confirm').disabled=false;
+    busy=false;el('address-update').disabled=el('write').disabled=el('repair').disabled=el('confirm').disabled=false;
   }
 }
+el('address-update').onclick=()=>recover('address');
 el('confirm').onclick=()=>recover('confirm');
 el('repair').onclick=()=>recover('wifi');
 async function openRoom() {

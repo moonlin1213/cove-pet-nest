@@ -64,6 +64,12 @@ Cove 灵宠屋把这些小事放进一间温暖的小屋。它是一个可以接
 
 更新完成会打开本机配对页。如果尚未登录，按页面提示使用原小屋的本机访问码。以后打开 FoloToy 安装页，点 **连接我已有的灵宠屋**，用 USB 数据线接上挂件即可选宠。配对完成后可拔掉数据线，保持小屋运行就能通过家庭 Wi-Fi 同步。原先通过其他宿主提供自定义时区、显示名或图片服务配置的用户，也可以继续用原来的启动方式打开已更新的小屋。[FoloToy 中文安装页](https://moonlin1213.github.io/cove-pet-nest-passport/install/)
 
+### 已配对的挂件更新电脑连接地址
+
+用图形更新器升级原小屋后，回到家庭 Wi-Fi，把已配对的挂件用 USB 插上，在原小屋页面点 **只更新连接地址**。保留已有宠物、图集、离线记录、Wi-Fi 密码及配对凭据。以前使用独立命令行助手的人先关闭旧助手，让新版小屋沿用原存档即可。
+
+对于可识别 Wi-Fi 配置和 Bonjour 名称的 Mac，这一步会让挂件记住电脑的局域网名称，以后同一家庭 Wi-Fi 更换 IP 时自动跟随。其他网络环境可用同一按钮更新当前 IPv4。如有多个网络接口，可在「电脑的家庭网络地址」里选择实际的家庭 IPv4。
+
 ## v0.3.0 可以玩到什么
 
 | 功能 | 当前行为 |
@@ -200,8 +206,8 @@ cove-pet-nest serve --port 8767
 pip install -e '.[dev]'
 pytest -q
 python -m build --no-isolation
-python scripts/check_release.py --artifact dist/cove_pet_nest-0.4.0-py3-none-any.whl
-python scripts/check_release.py --artifact dist/cove_pet_nest-0.4.0.tar.gz
+python scripts/check_release.py --artifact dist/cove_pet_nest-0.4.1-py3-none-any.whl
+python scripts/check_release.py --artifact dist/cove_pet_nest-0.4.1.tar.gz
 ```
 
 v0.2.0 在 Python 3.13 / macOS ARM64 验证，45 项测试覆盖照顾、换粮、持续成长、历史外观、生活照去重、参考图请求、断线恢复、HTTP 身份、真实 stdio MCP 和备份恢复。实际 v0.1.0 安装生成的隔离数据升级验证通过。Chrome 的 1280×800 与 390×844 相册翻页、放大、照片入口和基本小屋流程均有网页检查；详细发布验证见 [验收记录](docs/privacy-review.md)。尚未完成真实手机、Windows / Linux 或第三方 AI 应用验收。

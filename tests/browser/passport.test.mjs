@@ -58,3 +58,22 @@ test('re-opening the USB session confirms only the active slot in this household
     assert.equal(f.events[0]==='confirm',expected);
   }
 });
+
+test('address-only migration verifies ownership and never stages a pet pack',async()=>{
+ const {migrateAddress}=await import('../../src/cove_pet_nest/web/passport-serial.mjs');
+ const fingerprint='a'.repeat(64),calls=[];
+ const info={slot:'a',ticket:'',public:true,tokenHash:fingerprint};
+ const device={inspect:async()=>info,checkAddress:async()=>calls.push('check'),
+   writeAddress:async()=>calls.push('write'),close:async()=>calls.push('close')};
+ const api=async(path,body)=>{
+   if(path.endsWith('/status'))return {token_sha256:fingerprint,wifi_name:'home.local',wifi_host:'192.168.1.15'};
+   if(path.endsWith('/probe')){calls.push('probe');return {device_host:'home.local'};}
+   assert.equal(path,'/api/passport/address');assert.equal(body.device_host,'home.local');
+   calls.push('bind');return {device_host:'home.local'};
+ };
+ await migrateAddress(device,api,'192.168.1.15');
+ assert.deepEqual(calls,['check','probe','write','bind','close']);
+ calls.length=0;info.tokenHash='b'.repeat(64);
+ await assert.rejects(migrateAddress(device,api,'192.168.1.15'));
+ assert.deepEqual(calls,['close']);
+});

@@ -21,6 +21,7 @@
         <label>2.4 GHz Wi-Fi 名称<input type="text" id="ssid" maxlength="32" autocomplete="off" required></label>
         <label>Wi-Fi 密码<input type="password" id="password" maxlength="63" autocomplete="off"></label>
       </div>
+      <button id="address-update" type="button" hidden>只更新连接地址</button>
       <button id="repair" type="button" hidden>只修复这台挂件的 Wi-Fi</button>
       <details id="address-details"><summary>电脑的家庭网络地址</summary><label>局域网 IPv4 地址<input id="host" type="text" required inputmode="decimal" autocomplete="off" placeholder="例如 192.168.1.20"></label></details>
     </fieldset>
@@ -31,7 +32,7 @@
   <button id="confirm" hidden>完成小屋确认</button>
   <details id="help"><summary>需要帮助？</summary>
     <p>初次使用原厂挂件，请先在<a id="installer" href="https://moonlin1213.github.io/cove-pet-nest-passport/install/" target="_blank" rel="noopener noreferrer">中文安装页</a>备份并安装，完成后关闭安装页占用的串口。选宠使用电脑版 Chrome 或 Edge。</p>
-    <p>配对后可拔线。回家时让小屋继续运行，挂件连上同一个家庭 Wi-Fi 就会同步照顾和成长。</p>
+    <p>配对后可拔线。已配对的旧挂件可插一次 USB，点「只更新连接地址」，沿用原选宠和 Wi-Fi。回家时让小屋继续运行，挂件连上同一个家庭 Wi-Fi 就会同步照顾和成长。</p>
   </details>
 <aside class="creation-entry" aria-label="后台创作配置"><a href="/creation">后台创作设置</a> <button type="button" data-copy-creation-guide>复制给工程 agent 的指引</button><span role="status" aria-live="polite"></span></aside>
 <script type="module" src="/static/creation-entry.js"></script>

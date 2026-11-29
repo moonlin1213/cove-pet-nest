@@ -6,6 +6,8 @@ const errors = {
   space: '挂件剩余空间不足。请减少这次带走的宠物数量。',
   foreign: '挂件上有另一座小屋尚未同步的记录。请在原小屋打开配对页，修复家庭 Wi-Fi 并同步后再带它搬家。',
   excluded: '部分待同步记录属于这次未选的灵宠。请一并选上原来的伙伴，或先只修复家庭 Wi-Fi，让挂件回到原小屋同步。',
+  unreachable: '挂件还未能用原配对连接这台电脑。请检查家庭 Wi-Fi 和电脑防火墙后重试，挂件仍保留原地址。',
+  address: '请让电脑和挂件连接原来的家庭 Wi-Fi，再点一次更新连接地址。',
   owner: '请在这台挂件原来配对的小屋中修复 Wi-Fi。',
   previous: '这台挂件还没有保存这座小屋的 Wi-Fi。请填写家庭网络名称和密码。',
   changed: '挂件当前图集已变化，请重新连接。',
@@ -246,6 +248,52 @@ def _pp_verify(path,expected):
     const path=pyString('/nest/link-'+slot+'/wifi.json');
     await this.raw.exec(`with open(${path},'w') as f:json.dump(_pp_wifi,f)\nwith open(${path}) as f:\n if json.load(f)!=_pp_wifi:raise ValueError('hash')`);
   }
+  async checkAddress(info,host,ip) {
+    // Check the saved network and resolve the name before changing either endpoint.
+    const args=pyString(bin64(JSON.stringify([info.slot,info.tokenHash,info.ticket||'',host,ip])));
+    await this.raw.exec(`import network,socket
+_pp_bank,_pp_digest,_pp_ticket,_pp_name,_pp_ip=json.loads(binascii.a2b_base64(${args}))
+def _pp_address_config():
+ if _pp_slot()!=_pp_bank:raise ValueError('changed')
+ with open('/nest/link-'+_pp_bank+'/wifi.json') as f:cfg=json.load(f)
+ if binascii.hexlify(hashlib.sha256(cfg['token'].encode()).digest()).decode()!=_pp_digest or cfg.get('pairing_ticket','')!=_pp_ticket:raise ValueError('owner')
+ return cfg
+cfg=_pp_address_config()
+w=network.WLAN(network.STA_IF)
+for _ in range(40):
+ if w.isconnected():break
+ time.sleep_ms(100)
+if not w.isconnected() or w.config('essid')!=cfg['ssid']:raise ValueError('address')
+try:ips=[r[-1][0] for r in socket.getaddrinfo(_pp_name,cfg['port'],0,socket.SOCK_STREAM)]
+except OSError:raise ValueError('address')
+if not ips or ips[0]!=_pp_ip:raise ValueError('address')`);
+  }
+  async writeAddress() {
+    await this.raw.exec(`cfg=_pp_address_config()
+def _pp_test_clock():
+ sock=socket.socket()
+ try:
+  sock.settimeout(4)
+  sock.connect((_pp_ip,cfg['port']))
+  sock.write(('GET /clock HTTP/1.0\\r\\nHost: passport\\r\\nAuthorization: Bearer '+cfg['token']+'\\r\\nConnection: close\\r\\n\\r\\n').encode())
+  reply=b''
+  while len(reply)<1024:
+   block=sock.recv(256)
+   if not block:break
+   reply+=block
+  head,body=reply.split(b'\\r\\n\\r\\n',1)
+  if head.split()[1]!=b'200' or int(body)<1600000000:raise ValueError('unreachable')
+ except (OSError,ValueError,IndexError):raise ValueError('unreachable')
+ finally:sock.close()
+_pp_test_clock()
+if cfg['host']!=_pp_name:
+ target='/nest/link-'+_pp_bank+'/wifi.json'
+ cfg['host']=_pp_name
+ with open(target+'.new','w') as f:json.dump(cfg,f)
+ with open(target+'.new') as f:
+  if json.load(f)!=cfg:raise ValueError('hash')
+ os.rename(target+'.new',target)`);
+  }
   async repairNetwork(network) {
     const encoded=pyString(bin64(JSON.stringify({ssid:network.ssid,password:network.password})));
     await this.raw.exec(`with open('/nest/link-'+_pp_slot()+'/wifi.json') as f:cfg=json.load(f)
@@ -267,6 +315,24 @@ async function restoreConfirmation(info,status,api) {
     return true;
   }
   return false;
+}
+
+export async function migrateAddress(device,api,host) {
+  try {
+    const info=await device.inspect();
+    if (!info.public) throw Error(errors.device);
+    const status=await api('/api/passport/status');
+    if (!info.tokenHash || info.tokenHash!==status.token_sha256) throw Error(errors.owner);
+    await restoreConfirmation(info,status,api);
+    const name=status.wifi_host===host && status.wifi_name ? status.wifi_name : host;
+    await device.checkAddress(info,name,host);
+    const request={host,device_host:name,token_sha256:info.tokenHash,ticket:info.ticket||''};
+    const probe=await api('/api/passport/address/probe',request);
+    if (probe.device_host!==name) throw Error(errors.changed);
+    await device.writeAddress();
+    await api('/api/passport/address',request);
+    return name;
+  } finally {await device.close();}
 }
 
 export async function maintain(device,api,network) {

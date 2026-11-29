@@ -204,3 +204,63 @@ def test_offline_affinity_replay_returns_in_next_pairing_pack(tmp_path):
     import base64
     members=json.loads(base64.b64decode(roster['data']))['pets']
     assert [(m['id'],m['kind'],m['bond']) for m in members]==[(a,'cat',0),(b,'dog',3)]
+
+
+def test_old_pairing_migrates_without_repair_and_follows_only_its_wifi(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+    from cove_pet_nest.passport import pairing
+    from cove_pet_nest.config import Settings
+    from cove_pet_nest.service import build_service
+    cfg={'host':'192.168.1.90','token':'7'*64,'port':9870,'pets':['pet-b','pet-a']}
+    file=tmp_path/'passport-bridge.json'
+    file.write_text(json.dumps(cfg))
+    service=build_service(Settings(tmp_path))
+    network={'host':'192.168.1.51','profile':'9'*64,'interface':'en1','name':'room.local'}
+    monkeypatch.setattr(pairing,'mac_wifi',lambda:network.copy())
+    listeners={}
+    def listen(service, host, port, get_config):
+        assert host!='0.0.0.0'
+        listeners[host]=Mock()
+        return listeners[host]
+    monkeypatch.setattr(pairing,'listen',listen)
+    bridge=pairing.Pairing(service)
+    assert bridge.status()['suggested_host']==network['host']
+    body={'host':network['host'],'token_sha256':hashlib.sha256(cfg['token'].encode()).hexdigest(),'ticket':''}
+    with pytest.raises(ValueError):
+        bridge.update_address(pairing.AddressRequest(**{**body,'token_sha256':'a'*64}))
+    assert json.loads(file.read_bytes())==cfg
+    assert bridge.update_address(pairing.AddressRequest(**body))['device_host']=='room.local'
+    saved=json.loads(file.read_bytes())
+    for k in ('port','pets','token'):assert saved[k]==cfg[k]
+    bridge.close()
+    bridge=pairing.Pairing(service)
+    bridge.restore()
+    network['host']='192.168.1.72'
+    bridge.restore()
+    assert set(bridge.listeners)=={('192.168.1.72',9870)}
+    listeners['192.168.1.51'].server_close.assert_called_once()
+    network['profile']='3'*64
+    bridge.restore()
+    assert not bridge.listeners
+    network['profile']='9'*64
+    bridge.restore()
+    assert set(bridge.listeners)=={('192.168.1.72',9870)}
+    bridge.close()
+
+
+def test_address_repair_after_interrupted_040_pairing_keeps_both_rosters(tmp_path, monkeypatch):
+    from cove_pet_nest.passport import pairing
+    cfg={'host':'192.168.2.12','port':8768,'token':'d'*64,'pets':['first'],
+         'pending':{'ticket':'a'*32,'host':'192.168.2.12','pets':['second']}}
+    # 0.4.0 discarded the old confirmed ticket as soon as a new slot was staged.
+    path=tmp_path/'passport-bridge.json'
+    path.write_text(json.dumps(cfg))
+    monkeypatch.setattr(pairing,'mac_wifi',lambda:{})
+    monkeypatch.setattr(pairing.Pairing,'_start_listener',lambda *args:None)
+    c,creds=client_for(tmp_path)
+    body={'host':'192.168.2.41','device_host':'192.168.2.41','ticket':'b'*32,
+          'token_sha256':hashlib.sha256(cfg['token'].encode()).hexdigest()}
+    assert c.post('/api/passport/address',json=body).status_code==401
+    login(c,creds)
+    assert c.post('/api/passport/address',json=body).status_code==200
+    assert json.loads(path.read_bytes())==dict(cfg,host=body['host'])

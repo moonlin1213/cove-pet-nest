@@ -17,7 +17,7 @@ const tmp=await mkdtemp(join(tmpdir(),'passport-browser-')), board=join(tmp,'boa
 await mkdir(board);await mkdir(join(board,'nest'));await mkdir(join(board,'portrait'));
 const firmware=JSON.parse(await readFile(join(site,'image.json'),'utf8'));
 await writeFile(join(board,'passport-public-v1'),firmware.version);
-const env={...process.env,PET_NEST_DATA_DIR:join(tmp,'room'),PYTHONPATH:join(repo,'src'),PYTHONDONTWRITEBYTECODE:'1'};
+const env={...process.env,PET_NEST_DATA_DIR:join(tmp,'room'),PYTHONPATH:process.env.NEST_FIXTURE_SRC||join(repo,'src'),PYTHONDONTWRITEBYTECODE:'1'};
 const serverSource=`
 import asyncio,json,socket,sys,uvicorn
 from pathlib import Path
@@ -28,6 +28,7 @@ from cove_pet_nest.passport import pairing
 from cove_pet_nest.auth import credentials
 folder=Path(sys.argv[1]);service=build_service(Settings(folder))
 for kind,name in [('cat','杏仁'),('dog','银杏')]:service.adopt(kind,name,'fixture-'+kind,actor='user')
+pairing.mac_wifi=lambda:{'host':'192.168.1.70','name':'fixture-room.local','profile':'a'*64,'interface':'en3'}
 listen=pairing.listen
 def local(service,host,port,config):
  server=listen(service,'127.0.0.1',0,config)
@@ -39,7 +40,7 @@ asyncio.run(uvicorn.Server(uvicorn.Config(create_app(service),log_level='error')
 `;
 const core=spawn(py,['-u','-c',serverSource,env.PET_NEST_DATA_DIR],{env,stdio:['ignore','pipe','inherit']});
 const simSource=`
-import sys,os,types,pathlib,json,contextlib,io,builtins
+import sys,os,types,pathlib,json,contextlib,io,builtins,socket
 root=pathlib.Path(sys.argv[1]).resolve()
 def path(p):
  p=(root/str(p).lstrip('/')).resolve();assert p==root or root in p.parents;return p
@@ -48,8 +49,17 @@ def ledger(name,*_):
  records=[json.loads(path(name+str(i)).read_text()) for i in range(2) if path(name+str(i)).exists()]
  return types.SimpleNamespace(rows=max(records,key=lambda r:r[0])[1] if records else [])
 journal=types.SimpleNamespace(Journal=ledger)
+class BoardSocket(socket.socket):
+ def connect(self,destination):
+  assert destination==('192.168.1.70',8768)
+  if path('/fixture-offline').exists(): raise OSError('not reachable')
+  forward=int((pathlib.Path(os.environ['PET_NEST_DATA_DIR'])/'fixture-port').read_text())
+  return super().connect(('127.0.0.1',forward))
+ def write(self,raw):return self.sendall(raw)
 imp=builtins.__import__
 def imported(name,*args):
+ if name=='network':return types.SimpleNamespace(STA_IF=0,WLAN=lambda _:types.SimpleNamespace(isconnected=lambda:True,config=lambda _: 'FixtureHome'))
+ if name=='socket':return types.SimpleNamespace(SOCK_STREAM=1,socket=BoardSocket,getaddrinfo=lambda *_:[(2,1,0,'',('192.168.1.70',8768))])
  if name=='os':return fs
  if name=='wear_journal':return journal
  if name=='time':return types.SimpleNamespace(ticks_ms=lambda:0)
@@ -133,12 +143,36 @@ try {
  // First pairing must immediately-enable credential reuse, with no reload.
  assert(await page.locator('#reuse').isChecked());
  assert.equal(await page.locator('#password').inputValue(),'');
- const priorWifi=JSON.parse(await readFile(join(bank,'wifi.json')));
+ let priorWifi=JSON.parse(await readFile(join(bank,'wifi.json')));
  const oldSecret=priorWifi.token;
  const journal=join(board,'wear-'+createHash('sha256').update(oldSecret).digest('hex').slice(0,16)+'1');
  const pendingPet=roster.find(p=>p.name==='银杏').id;
  const saved=JSON.stringify([23,[{id:'passport-'+'8'.repeat(32),pet:pendingPet,op:'wear',seconds:75,at:0,boot:'fixture',floor:null}],null]);
  await writeFile(journal,saved);
+ // A legacy numeric endpoint is migrated in-place without staging files or touching the ledger.
+ const activeRoster=await readFile(join(bank,'roster.json'));
+ const unrelated=JSON.stringify({...priorWifi,token:'3'.repeat(64)});
+ await writeFile(join(bank,'wifi.json'),unrelated);
+ await page.reload();await page.locator('#address-update').click();
+ await page.getByRole('status').filter({hasText:'原来配对的小屋'}).waitFor();
+ assert.equal(await readFile(join(bank,'wifi.json'),'utf8'),unrelated);
+ await writeFile(join(bank,'wifi.json'),JSON.stringify(priorWifi));
+ const roomFile=join(env.PET_NEST_DATA_DIR,'passport-bridge.json');
+ const beforeProbe=await readFile(roomFile);
+ await writeFile(join(board,'fixture-offline'),'yes');
+ await page.locator('#address-update').click();
+ await page.getByRole('status').filter({hasText:'挂件仍保留原地址'}).waitFor();
+ assert.deepEqual(JSON.parse(await readFile(join(bank,'wifi.json'))),priorWifi);
+ assert.deepEqual(await readFile(roomFile),beforeProbe);
+ await rm(join(board,'fixture-offline'));
+ await page.locator('#address-update').click();
+ await page.getByRole('status').filter({hasText:'连接地址已更新为 fixture-room.local'}).waitFor();
+ const migrated=JSON.parse(await readFile(join(bank,'wifi.json')));
+ assert.deepEqual(migrated,{...priorWifi,host:'fixture-room.local'});
+ assert(!sends.some(s=>s.includes('only-fixture-secret')));
+ assert.equal(await slot(),'a');assert.deepEqual(await readFile(join(bank,'roster.json')),activeRoster);
+ assert.equal(await readFile(journal,'utf8'),saved);
+ priorWifi=migrated;
  // An unrelated household cannot adopt another home's saved credentials or records.
  const foreignToken='3'.repeat(64);
  const foreignJournal=join(board,'wear-'+createHash('sha256').update(foreignToken).digest('hex').slice(0,16)+'1');
