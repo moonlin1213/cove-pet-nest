@@ -1,4 +1,4 @@
-import {Passport,RawPort,pair,maintain,migrateAddress} from './passport-serial.mjs';
+import {Passport,RawPort,pair,maintain,migrateAddress,upgradeCard} from './passport-serial.mjs';
 
 const el=id=>document.getElementById(id);
 const tell=text=>{el('notice').textContent=text;};
@@ -24,6 +24,7 @@ async function api(path,body,headers={}) {
 }
 function networkFields() {
   el('credentials').hidden=el('reuse').checked;
+  el('card-update').hidden=el('reuse-label').hidden;
   el('address-update').hidden=el('reuse-label').hidden;
   el('repair').hidden=el('reuse-label').hidden;
   el('ssid').required=!el('reuse').checked;
@@ -118,7 +119,7 @@ async function recover(mode) {
   }
   const network=repair?{ssid:el('ssid').value,password:el('password').value}:null;
   if (repair && !network.ssid) {tell('请先填写新的家庭 Wi-Fi 名称和密码。');el('ssid').focus();return;}
-  busy=true;el('address-update').disabled=el('write').disabled=el('repair').disabled=el('confirm').disabled=true;
+  busy=true;el('card-update').disabled=el('address-update').disabled=el('write').disabled=el('repair').disabled=el('confirm').disabled=true;
   let device;
   const unload=e=>{e.preventDefault();e.returnValue='';};
   const leave=()=>device?.close().catch(()=>{});
@@ -129,6 +130,11 @@ async function recover(mode) {
     } else {
       const port=await navigator.serial.requestPort({filters:[{usbVendorId:0x303a,usbProductId:0x1001}]});
       device=new Passport(new RawPort(port));
+      if (mode==='card') {
+        await upgradeCard(device,api);
+        tell('状态卡已更新。原伙伴和 Wi-Fi 配对可以继续使用，按 OK 查看。');
+        return;
+      }
       if (address) {
         const name=await migrateAddress(device,api,el('host').value.trim());
         tell('连接地址已更新为 '+name+'。可以拔线，原伙伴和离线记录会继续同步。');
@@ -146,9 +152,10 @@ async function recover(mode) {
   } catch(error){tell(error.name==='NotFoundError'?'已取消设备选择。':error.message);}
   finally {
     window.removeEventListener('beforeunload',unload);window.removeEventListener('pagehide',leave);
-    busy=false;el('address-update').disabled=el('write').disabled=el('repair').disabled=el('confirm').disabled=false;
+    busy=false;el('card-update').disabled=el('address-update').disabled=el('write').disabled=el('repair').disabled=el('confirm').disabled=false;
   }
 }
+el('card-update').onclick=()=>recover('card');
 el('address-update').onclick=()=>recover('address');
 el('confirm').onclick=()=>recover('confirm');
 el('repair').onclick=()=>recover('wifi');

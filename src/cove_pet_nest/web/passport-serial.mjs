@@ -107,7 +107,7 @@ def _pp_slot():
 def _pp_probe():
  if 'passport-public-v1' not in os.listdir('/'):return {'public':False}
  with open('/passport-public-v1') as f:version=f.read().strip()
- if version not in ('0.2.0','0.2.1','0.3.0','0.3.1'):return {'public':False}
+ if version not in ('0.2.0','0.2.1','0.3.0','0.3.1','0.3.2'):return {'public':False}
  active=globals().get('session')
  if active:
   active.book.advance(time.ticks_ms())
@@ -248,6 +248,57 @@ def _pp_verify(path,expected):
     const path=pyString('/nest/link-'+slot+'/wifi.json');
     await this.raw.exec(`with open(${path},'w') as f:json.dump(_pp_wifi,f)\nwith open(${path}) as f:\n if json.load(f)!=_pp_wifi:raise ValueError('hash')`);
   }
+  async updateCard(info,pack) {
+    const expected=['/passport_card_v1.py','/nest/card-face-v1.bin'];
+    if (!Array.isArray(pack.files) || pack.files.length!==expected.length ||
+        !pack.files.every((f,i)=>f.path===expected[i] && /^[a-f0-9]{64}$/.test(f.sha256) &&
+            typeof f.data==='string' && f.data.length<65536 && /^[A-Za-z0-9+/]+={0,2}$/.test(f.data))) throw Error(errors.hash);
+    const before=await this.raw.exec(`def _card_hash(path):
+ h=hashlib.sha256()
+ with open(path,'rb') as f:
+  while True:
+   part=f.read(1024)
+   if not part:break
+   h.update(part)
+ return binascii.hexlify(h.digest()).decode()
+def _card_owner():
+ if _pp_slot()!=${pyString(info.slot)}:raise ValueError('changed')
+ with open('/nest/link-'+_pp_slot()+'/wifi.json') as f:cfg=json.load(f)
+ if binascii.hexlify(hashlib.sha256(cfg['token'].encode()).digest()).decode()!=${pyString(info.tokenHash)}:raise ValueError('owner')
+_card_owner()
+print(_card_hash('/main.py'))`);
+    const ready=pack.ready.includes(before);
+    const after=ready?before:pack.from[before];
+    if (!/^[a-f0-9]{64}$/.test(before) || !/^[a-f0-9]{64}$/.test(after||'')) throw Error('这台挂件的启动程序与公开版不一致，已保留原程序。');
+    for (const file of pack.files) {
+      const name=pyString(file.path), digest=pyString(file.sha256);
+      const exists=await this.raw.exec(`_card_file=${name}
+try:_card_current=_card_hash(_card_file)
+except OSError as e:
+ if e.args[0]!=2:raise
+ _card_current=''
+if _card_current and _card_current!=${digest}:raise ValueError('changed')
+print('yes' if _card_current else 'no')`);
+      if(exists==='yes')continue;
+      await this.raw.exec("_card_out=open(_card_file+'.stage','wb')");
+      for(let pos=0;pos<file.data.length;pos+=3072)
+        await this.raw.exec(`_card_out.write(binascii.a2b_base64('${file.data.slice(pos,pos+3072)}'))`);
+      await this.raw.exec(`_card_out.close()
+if _card_hash(_card_file+'.stage')!=${digest}:raise ValueError('hash')
+os.rename(_card_file+'.stage',_card_file)`);
+    }
+    if(ready)return;
+    await this.raw.exec(`_card_owner()
+if _card_hash('/main.py')!=${pyString(before)}:raise ValueError('changed')
+with open('/main.py','rb') as src,open('/main.card-stage','wb') as out:
+ for line in src:
+  if line==b'print("NEST_READY")\\n':
+   out.write(b'from passport_card_v1 import attach as attach_status_card\\nattach_status_card(globals())\\n')
+  out.write(line)
+if _card_hash('/main.card-stage')!=${pyString(after)}:raise ValueError('hash')
+os.rename('/main.card-stage','/main.py')`);
+  }
+
   async checkAddress(info,host,ip) {
     // Check the saved network and resolve the name before changing either endpoint.
     const args=pyString(bin64(JSON.stringify([info.slot,info.tokenHash,info.ticket||'',host,ip])));
@@ -315,6 +366,17 @@ async function restoreConfirmation(info,status,api) {
     return true;
   }
   return false;
+}
+
+export async function upgradeCard(device,api) {
+  try {
+    const info=await device.inspect();
+    if (!info.public) throw Error(errors.device);
+    const status=await api('/api/passport/status');
+    if (!['a','b'].includes(info.slot) || !info.tokenHash || info.tokenHash!==status.token_sha256) throw Error(errors.owner);
+    const pack=await api('/static/passport-card-update.json');
+    await device.updateCard(info,pack);
+  } finally {await device.close();}
 }
 
 export async function migrateAddress(device,api,host) {

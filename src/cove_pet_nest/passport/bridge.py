@@ -7,7 +7,7 @@ import sqlite3
 import time
 
 from ..store import NestError
-from .growth import settle
+from .growth import card_status, settle
 from .pack import profile, selected
 
 
@@ -21,13 +21,15 @@ def dispatch(service, config, method, path, headers, raw):
     if method=='GET' and path=='/clock':
         return 200, int(time.time())
     try:
+        if method=='GET' and path=='/pet-status':
+            return 200,card_status(service,allowed)
         if method=='GET' and path=='/api/pet-nest/ecosystem':
             return 200, {'pets':[profile(p) for p in selected(service,allowed)]}
         if method=='POST' and path=='/care-log':
             from .affinity import record
             if not 0<len(raw)<=512:return 400, {}
             with service.store.write() as db:
-                return 200,record(db,allowed,json.loads(raw))
+                return 200,record(db,allowed,json.loads(raw),now=service.store.now())
         if method!='POST' or path not in ('/companion','/api/pet-nest/care'):
             return 404, {}
         if not 0<len(raw)<=(512 if path=='/companion' else 2048):

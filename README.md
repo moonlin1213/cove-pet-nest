@@ -1,5 +1,8 @@
 # Cove 灵宠屋 · Pet Nest
 
+FoloToy 挂件已配对的用户可用图形更新包升级原小屋，再打开配对页、插上 USB，点「只更新状态卡」。按 OK 可查看当前宠物的成长值、图集更新时间与最近收件时间。 [下载电脑端图形更新包](https://github.com/moonlin1213/cove-pet-nest/releases/latest/download/Cove-Pet-Nest-Update.zip)
+
+
 **把聊天消耗的 token 换算成宠物的粮食，和你的 AI 一起养宝宝。**
 
 你和 AI 聊得越多，宝宝的粮食就积累得越多。灵宠屋按每轮新增聊天内容对应的 token 贡献估算换粮，并设置每日上限。
@@ -206,8 +209,8 @@ cove-pet-nest serve --port 8767
 pip install -e '.[dev]'
 pytest -q
 python -m build --no-isolation
-python scripts/check_release.py --artifact dist/cove_pet_nest-0.4.1-py3-none-any.whl
-python scripts/check_release.py --artifact dist/cove_pet_nest-0.4.1.tar.gz
+python scripts/check_release.py --artifact dist/cove_pet_nest-0.4.2-py3-none-any.whl
+python scripts/check_release.py --artifact dist/cove_pet_nest-0.4.2.tar.gz
 ```
 
 v0.2.0 在 Python 3.13 / macOS ARM64 验证，45 项测试覆盖照顾、换粮、持续成长、历史外观、生活照去重、参考图请求、断线恢复、HTTP 身份、真实 stdio MCP 和备份恢复。实际 v0.1.0 安装生成的隔离数据升级验证通过。Chrome 的 1280×800 与 390×844 相册翻页、放大、照片入口和基本小屋流程均有网页检查；详细发布验证见 [验收记录](docs/privacy-review.md)。尚未完成真实手机、Windows / Linux 或第三方 AI 应用验收。

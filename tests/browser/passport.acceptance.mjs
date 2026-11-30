@@ -2,7 +2,7 @@
    NEST_FIXTURE_PYTHON points at Python with the core dependencies. */
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {mkdtemp,readFile,writeFile,mkdir,rm} from 'node:fs/promises';
+import {mkdtemp,readFile,writeFile,mkdir,rm,cp} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve,basename} from 'node:path';
 import {createRequire} from 'node:module';
@@ -16,7 +16,8 @@ const site=process.env.PASSPORT_INSTALL_DIR||resolve('../cove-pet-nest-passport/
 const tmp=await mkdtemp(join(tmpdir(),'passport-browser-')), board=join(tmp,'board');
 await mkdir(board);await mkdir(join(board,'nest'));await mkdir(join(board,'portrait'));
 const firmware=JSON.parse(await readFile(join(site,'image.json'),'utf8'));
-await writeFile(join(board,'passport-public-v1'),firmware.version);
+if(process.env.PASSPORT_BOARD_FIXTURE)await cp(process.env.PASSPORT_BOARD_FIXTURE,board,{recursive:true});
+else await writeFile(join(board,'passport-public-v1'),firmware.version);
 const env={...process.env,PET_NEST_DATA_DIR:join(tmp,'room'),PYTHONPATH:process.env.NEST_FIXTURE_SRC||join(repo,'src'),PYTHONDONTWRITEBYTECODE:'1'};
 const serverSource=`
 import asyncio,json,socket,sys,uvicorn
@@ -91,8 +92,9 @@ try {
    const filename=name==='install'?'index.html':name;
    await r.fulfill({body:await readFile(join(site,filename)),contentType:{html:'text/html',css:'text/css',js:'text/javascript',png:'image/png',json:'application/json'}[filename.split('.').at(-1)]});
  });
- let disconnect=false;
+ let disconnect=false, interruptCard=false;
  await ctx.exposeBinding('fixtureExec',async(_,source)=>{
+   if(interruptCard&&source.startsWith('_card_out.write')){interruptCard=false;return {unplug:true};}
    if(disconnect&&source.startsWith('_pp_out.write')){disconnect=false;return {unplug:true};}
    const [out,err]=await deviceExec(source);if(err)console.error('Mock board command failed',err);return {out,err};
  });
@@ -160,6 +162,28 @@ try {
  const roomFile=join(env.PET_NEST_DATA_DIR,'passport-bridge.json');
  const beforeProbe=await readFile(roomFile);
  await writeFile(join(board,'fixture-offline'),'yes');
+ if(process.env.PASSPORT_BOARD_FIXTURE){
+   const entry=join(board,'main.py');
+   const oldEntry=await readFile(entry);
+   const fixedFiles=['pocket-pack.json','nest/link-a/roster.json','nest/link-a/wifi.json','nest/link-a/portrait.json',
+     'nest/link-a/p0/pose0.rgb','nest/link-a/p1/pose0.rgb','portrait/link-a/p0.bin','portrait/link-a/p1.bin'];
+   const unchanged=await Promise.all(fixedFiles.map(f=>readFile(join(board,f))));
+   const configPath=join(env.PET_NEST_DATA_DIR,'passport-bridge.json');
+   const oldPair=await readFile(configPath);
+   interruptCard=true;
+   const card=async()=>{await page.locator('#card-update').click();await page.waitForFunction(()=>!document.querySelector('#card-update').disabled);};
+   await card();
+   assert.deepEqual(await readFile(entry),oldEntry);
+   await card();assert.match(await page.locator('#notice').textContent(),/状态卡已更新/);
+   const upgraded=await readFile(entry);
+   assert(!oldEntry.equals(upgraded));
+   await card();assert.match(await page.locator('#notice').textContent(),/状态卡已更新/);
+   assert.deepEqual(await readFile(entry),upgraded);
+   assert.deepEqual(await readFile(configPath),oldPair);
+   assert.deepEqual(await Promise.all(fixedFiles.map(f=>readFile(join(board,f)))),unchanged);
+   assert.equal(await readFile(journal,'utf8'),saved);
+   console.log('Published old firmware upgraded via USB button; interrupted stage and retry, repeated install, pairing, both pets, portraits and journal checked.');
+ }
  await page.locator('#address-update').click();
  await page.getByRole('status').filter({hasText:'挂件仍保留原地址'}).waitFor();
  assert.deepEqual(JSON.parse(await readFile(join(bank,'wifi.json'))),priorWifi);

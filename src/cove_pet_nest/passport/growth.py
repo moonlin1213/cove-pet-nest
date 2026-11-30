@@ -6,6 +6,23 @@ from datetime import datetime, timedelta
 from ..store import NestError
 
 
+def mark_received(db, pet, now):
+    db.execute('CREATE TABLE IF NOT EXISTS passport_last_receipt(pet TEXT PRIMARY KEY, stamp INTEGER NOT NULL)')
+    db.execute('INSERT INTO passport_last_receipt VALUES(?,?) ON CONFLICT(pet) DO UPDATE SET stamp=max(stamp,excluded.stamp)',(pet,int(now)))
+
+
+def card_status(service, allowed):
+    marks=','.join('?' for _ in allowed)
+    with service.store.connect() as db:
+        db.execute('BEGIN')
+        growth=dict(db.execute(f'SELECT id,growth FROM pets WHERE id IN ({marks})',allowed))
+        stamp=None
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='passport_last_receipt'").fetchone():
+            stamp=db.execute(f'SELECT max(stamp) FROM passport_last_receipt WHERE pet IN ({marks})',allowed).fetchone()[0]
+    return {'received':datetime.fromtimestamp(stamp,service.store.timezone).strftime('%m/%d %H:%M') if stamp else '',
+            'growth':growth}
+
+
 def settle(service, allowed, row, *, now=None):
     if not isinstance(row,dict) or set(row)!={'id','op','pet','seconds','at'}:
         raise ValueError('invalid record')
@@ -68,5 +85,6 @@ def settle(service, allowed, row, *, now=None):
         result={'id':key,'status':status,'bonus':bonus}
         current=db.execute('SELECT growth FROM pets WHERE id=?',(pet,)).fetchone()
         if current:result['growth']=current[0]
+        mark_received(db,pet,service.store.now())
         db.execute('UPDATE passport_events SET receipt=? WHERE id=?',(json.dumps(result),key))
         return result

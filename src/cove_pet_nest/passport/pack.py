@@ -119,7 +119,7 @@ def menu_frames(pet, atlas, room, sync_time):
             draw = ImageDraw.Draw(page)
             draw.text((12,198),pet['name'][:11],font=title,fill='#494137')
             draw.text((228,201),'阶段 '+str(pet['stage']),font=regular,fill='#494137',anchor='ra')
-            label = '成长 %s  ·  同步 %s' % (pet['growth'],sync_time)
+            label = '成长 %s  ·  图集更新 %s' % (pet['growth'],sync_time)
             draw.text((12,222),label,font=footer,fill='#494137')
         else:
             page = page.crop((58,41,182,180))
@@ -162,7 +162,7 @@ def make_files(service, ids, slot):
         add('/portrait/'+meta['file'],data)
         for pose,raw in menu_frames(pet,atlas,room,sync_time):
             add(nest+stem+'/pose'+str(pose)+'.rgb',raw)
-        roster.append({'id':ident,'name':pet['name'],'growth':pet['growth'],'stage':pet['stage'],'kind':pet['kind'],
+        roster.append({'id':ident,'name':pet['name'],'growth':pet['growth'],'atlas_updated':sync_time,'stage':pet['stage'],'kind':pet['kind'],
                        **{k:pet[k] for k in ('born','age_days','bond') if k in pet},'dir':group+'/'+stem+'/'})
         moods[ident] = {'traits':pet['traits'],'wish':profile(pet)['wish']['action']}
     for name,obj in [('roster',{'pets':roster}),('moods',moods),('portrait',index)]:

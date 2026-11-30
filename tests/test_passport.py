@@ -178,7 +178,7 @@ def test_menu_card_uses_room_timezone_for_sync_time(tmp_path,monkeypatch):
         return draw(self,xy,text,*args,**kwargs)
     monkeypatch.setattr(ImageDraw.ImageDraw,'text',capture)
     make_files(service,[pet],'a')
-    assert any('同步 12/31 17:30' in t for t in labels)
+    assert any('图集更新 12/31 17:30' in t for t in labels)
 
 
 def test_offline_affinity_replay_returns_in_next_pairing_pack(tmp_path):
@@ -191,7 +191,7 @@ def test_offline_affinity_replay_returns_in_next_pairing_pack(tmp_path):
     a,b=adopt(c,'cat'),adopt(c,'dog')
     dbfile=tmp_path/'pets.sqlite3'
     config={'token':'fixture','pets':[a,b]}
-    service=SimpleNamespace(store=SimpleNamespace(write=lambda: sqlite3.connect(dbfile)))
+    service=SimpleNamespace(store=SimpleNamespace(write=lambda: sqlite3.connect(dbfile),now=time.time))
     request=json.dumps(['passport-'+'e'*32,b,'clean',3]).encode()
     for i in range(2):
         code,receipt=dispatch(service,config,'POST','/care-log',{'Authorization':'Bearer fixture'},request)
@@ -264,3 +264,32 @@ def test_address_repair_after_interrupted_040_pairing_keeps_both_rosters(tmp_pat
     login(c,creds)
     assert c.post('/api/passport/address',json=body).status_code==200
     assert json.loads(path.read_bytes())==dict(cfg,host=body['host'])
+
+
+def test_card_status_preserves_old_pairs_and_uses_receipt_time(tmp_path):
+    from cove_pet_nest.config import Settings
+    from cove_pet_nest.service import build_service
+    from cove_pet_nest.passport.bridge import dispatch
+    service=build_service(Settings(tmp_path,timezone='Pacific/Honolulu'))
+    pet=service.adopt('cat','fixture','fox',actor='user')['pet']['id']
+    other=service.adopt('dog','fixture','owl',actor='user')['pet']['id']
+    cfg={'pets':[pet],'token':'fixture'}
+    auth={'Authorization':'Bearer fixture'}
+    def status():
+        code,data=dispatch(service,cfg,'GET','/pet-status',auth,b'')
+        assert code==200
+        return data
+    with service.store.write() as db:
+        db.execute('CREATE TABLE passport_events(id TEXT PRIMARY KEY,payload TEXT NOT NULL,receipt TEXT)')
+        db.execute('UPDATE pets SET growth=12.5 WHERE id=?',(pet,))
+    assert status()=={'received':'','growth':{pet:12.5}}
+    now=1796012992
+    service.store.clock=lambda:now
+    row={'id':'passport-'+'b'*32,'pet':pet,'op':'wear','seconds':300,'at':now-86400}
+    assert dispatch(service,cfg,'POST','/companion',auth,json.dumps(row).encode())[0]==200
+    snap=status()
+    assert snap['received']=='11/29 18:29' and other not in snap['growth']
+    service.store.clock=lambda:now+3600
+    assert dispatch(service,cfg,'POST','/companion',auth,json.dumps(row).encode())[0]==200
+    assert status()==snap
+    assert dispatch(service,cfg,'GET','/pet-status',{},b'')[0]==403

@@ -6,7 +6,7 @@ def total(db, pet):
         return 0
     return min(100,db.execute('SELECT COALESCE(SUM(gain),0) FROM passport_affinity WHERE pet=?',(pet,)).fetchone()[0])
 
-def record(db, allowed, row):
+def record(db, allowed, row, *, now=None):
     if not isinstance(row,list) or len(row)!=4:
         raise ValueError('invalid care record')
     event,pet,op,gain=row
@@ -15,7 +15,10 @@ def record(db, allowed, row):
             or type(gain) is not int or not 0<=gain<=(3 if op in ('bath','clean') else 2)):
         raise ValueError('invalid care record')
     db.execute('CREATE TABLE IF NOT EXISTS passport_affinity(id TEXT PRIMARY KEY,pet TEXT,op TEXT,gain INTEGER)')
-    db.execute('INSERT OR IGNORE INTO passport_affinity VALUES(?,?,?,?)',row)
+    inserted=db.execute('INSERT OR IGNORE INTO passport_affinity VALUES(?,?,?,?)',row).rowcount
+    if inserted and now is not None:
+        from .growth import mark_received
+        mark_received(db,pet,now)
     if tuple(db.execute('SELECT pet,op,gain FROM passport_affinity WHERE id=?',(event,)).fetchone())!=tuple(row[1:]):
         raise ValueError('conflicting care record')
     return {'id':event}
