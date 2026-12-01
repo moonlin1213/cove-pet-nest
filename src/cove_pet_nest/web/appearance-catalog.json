@@ -1,0 +1,348 @@
+{
+  "eyes": [
+    {
+      "value": "brown",
+      "label": "深棕"
+    },
+    {
+      "value": "amber",
+      "label": "琥珀"
+    },
+    {
+      "value": "green",
+      "label": "翠绿"
+    },
+    {
+      "value": "blue",
+      "label": "湖蓝"
+    },
+    {
+      "value": "pink",
+      "label": "粉色"
+    },
+    {
+      "value": "purple",
+      "label": "紫色"
+    },
+    {
+      "value": "emerald",
+      "label": "祖母绿"
+    }
+  ],
+  "accessories": [
+    {
+      "value": "none",
+      "label": "不加配饰"
+    },
+    {
+      "value": "sage_bow",
+      "label": "鼠尾草蝴蝶结"
+    },
+    {
+      "value": "coral_scarf",
+      "label": "珊瑚围巾"
+    },
+    {
+      "value": "red_bow",
+      "label": "红领结"
+    },
+    {
+      "value": "gray_bow",
+      "label": "灰领结"
+    },
+    {
+      "value": "gold_bell",
+      "label": "金色铃铛"
+    },
+    {
+      "value": "heart_pendant",
+      "label": "爱心吊坠"
+    },
+    {
+      "value": "custom",
+      "label": "自定义…"
+    }
+  ],
+  "species": {
+    "cat": [
+      {
+        "value": "domestic",
+        "label": "普通猫",
+        "coats": [
+          {
+            "value": "white",
+            "label": "纯白"
+          },
+          {
+            "value": "black",
+            "label": "纯黑"
+          },
+          {
+            "value": "orange",
+            "label": "橘猫"
+          },
+          {
+            "value": "calico",
+            "label": "三花"
+          },
+          {
+            "value": "tabby",
+            "label": "狸花"
+          },
+          {
+            "value": "cow",
+            "label": "奶牛"
+          },
+          {
+            "value": "custom",
+            "label": "自定义…"
+          }
+        ],
+        "fur": [
+          {
+            "value": "natural",
+            "label": "自然毛感"
+          },
+          {
+            "value": "short",
+            "label": "短毛"
+          },
+          {
+            "value": "fluffy",
+            "label": "蓬松毛"
+          }
+        ],
+        "skins": []
+      },
+      {
+        "value": "devon_rex",
+        "label": "德文卷毛猫",
+        "coats": [
+          {
+            "value": "white",
+            "label": "纯白"
+          },
+          {
+            "value": "black",
+            "label": "纯黑"
+          },
+          {
+            "value": "orange",
+            "label": "橘猫"
+          },
+          {
+            "value": "calico",
+            "label": "三花"
+          },
+          {
+            "value": "tabby",
+            "label": "狸花"
+          },
+          {
+            "value": "cow",
+            "label": "奶牛"
+          },
+          {
+            "value": "custom",
+            "label": "自定义…"
+          }
+        ],
+        "fur": [
+          {
+            "value": "curly",
+            "label": "卷毛"
+          }
+        ],
+        "skins": []
+      },
+      {
+        "value": "sphynx",
+        "label": "斯芬克斯",
+        "coats": [],
+        "fur": [
+          {
+            "value": "hairless",
+            "label": "无毛"
+          }
+        ],
+        "skins": [
+          {
+            "value": "natural",
+            "label": "自然肤色"
+          },
+          {
+            "value": "peach",
+            "label": "桃色"
+          },
+          {
+            "value": "dark",
+            "label": "深色"
+          },
+          {
+            "value": "bicolor",
+            "label": "黑白拼色"
+          },
+          {
+            "value": "custom",
+            "label": "自定义…"
+          }
+        ]
+      }
+    ],
+    "dog": [
+      {
+        "value": "shiba",
+        "label": "柴犬",
+        "coats": [
+          {
+            "value": "red",
+            "label": "赤色"
+          },
+          {
+            "value": "black",
+            "label": "纯黑"
+          },
+          {
+            "value": "white",
+            "label": "纯白"
+          },
+          {
+            "value": "custom",
+            "label": "自定义…"
+          }
+        ],
+        "fur": [
+          {
+            "value": "double",
+            "label": "双层毛"
+          }
+        ],
+        "skins": []
+      }
+    ],
+    "parrot": [
+      {
+        "value": "parrot",
+        "label": "鹦鹉",
+        "coats": [
+          {
+            "value": "blue",
+            "label": "蓝色"
+          },
+          {
+            "value": "green",
+            "label": "绿色"
+          },
+          {
+            "value": "red",
+            "label": "赤色"
+          },
+          {
+            "value": "yellow",
+            "label": "明黄色"
+          },
+          {
+            "value": "custom",
+            "label": "自定义…"
+          }
+        ],
+        "fur": [
+          {
+            "value": "feathered",
+            "label": "羽毛"
+          }
+        ],
+        "skins": []
+      }
+    ],
+    "snow_leopard": [
+      {
+        "value": "snow_leopard",
+        "label": "雪豹",
+        "coats": [
+          {
+            "value": "silver",
+            "label": "银灰"
+          },
+          {
+            "value": "snow",
+            "label": "雪白"
+          },
+          {
+            "value": "custom",
+            "label": "自定义…"
+          }
+        ],
+        "fur": [
+          {
+            "value": "dense",
+            "label": "浓密毛"
+          }
+        ],
+        "skins": []
+      }
+    ],
+    "snake": [
+      {
+        "value": "snake",
+        "label": "蛇",
+        "coats": [
+          {
+            "value": "coral",
+            "label": "珊瑚"
+          },
+          {
+            "value": "emerald",
+            "label": "翠绿"
+          },
+          {
+            "value": "midnight",
+            "label": "午夜蓝"
+          },
+          {
+            "value": "custom",
+            "label": "自定义…"
+          }
+        ],
+        "fur": [
+          {
+            "value": "scaled",
+            "label": "鳞片"
+          }
+        ],
+        "skins": []
+      }
+    ],
+    "lizard": [
+      {
+        "value": "lizard",
+        "label": "蜥蜴",
+        "coats": [
+          {
+            "value": "blue",
+            "label": "蓝色"
+          },
+          {
+            "value": "green",
+            "label": "绿色"
+          },
+          {
+            "value": "sand",
+            "label": "沙金"
+          },
+          {
+            "value": "custom",
+            "label": "自定义…"
+          }
+        ],
+        "fur": [
+          {
+            "value": "scaled",
+            "label": "鳞片"
+          }
+        ],
+        "skins": []
+      }
+    ]
+  }
+}

@@ -52,6 +52,7 @@ class RelationshipEvent(StrictModel):
 
 
 class Adoption(StrictModel):
+    appearance: dict[str,str] | None = None
     kind: Literal['cat','dog','parrot','snow_leopard','snake','lizard','egg']
     name: str = Field(min_length=1,max_length=32)
     request_id: str = Field(min_length=1,max_length=128)

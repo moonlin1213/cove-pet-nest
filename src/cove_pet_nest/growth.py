@@ -100,6 +100,8 @@ def prepare_next_stage(store,pet_id):
             'identity':previous.get('identity',snapshot['kind']),'palette':previous.get('palette','preserve reference colors'),
             'dimension':dimension,'customized':any(scores.values()),'features':features,'marking':feature,
             'traits':traits,'base_stage':snapshot['stage'],'reference_required':True}
+    if 'appearance' in previous:
+        brief['appearance'] = previous['appearance']
     brief['base_asset_ref']=snapshot['asset_ref']
     brief['starter_kind']=snapshot['kind'] if snapshot['asset_ref'] is None else None
     with store.write() as db:

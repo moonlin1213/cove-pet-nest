@@ -1,3 +1,4 @@
+import {mountAppearance} from './appearance.js';
 import {mountKeepsakes} from './keepsakes.js';
 import {mountAlbum} from './album.js';
 const $=id=>document.getElementById(id);
@@ -66,11 +67,17 @@ function openCare(pet){
   });
   if(!$('careDialog').open)$('careDialog').showModal();
 }
+const appearance=mountAppearance($('kind'),$('customAppearance'),$('appearanceFields'),$('appearancePreview'));
+let lastAdoption;
 $('adoptOpen').onclick=()=>$('adoptDialog').showModal();
 $('careAlbum').onclick=()=>{$('careDialog').close();album.open(selected);};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('kind').onchange=()=>{$('kindHint').textContent=['cat','dog'].includes($('kind').value)?'小猫和小狗有现成的模样，可以直接到家。':$('kind').value==='egg'?'先领一颗未知的蛋；未来的模样由你们的相处共同塑造，孵化需要图片服务。':'这一种宝宝需要图片服务或导入专属模样，准备好后才会来到小屋。';};
-$('adoptForm').onsubmit=async e=>{e.preventDefault();const submit=e.submitter;submit.disabled=true;try{const result=await api('/api/adoptions',{kind:$('kind').value,name:$('petName').value,request_id:crypto.randomUUID()});$('adoptDialog').close();$('petName').value='';await load();tell(result.status==='preparing'?'宝宝的模样正在准备。':'宝宝到家了。');}catch(error){tell(error.message);}finally{submit.disabled=false;}};
+$('adoptForm').onsubmit=async e=>{e.preventDefault();const submit=e.submitter;submit.disabled=true;try{const choice={kind:$('kind').value,name:$('petName').value,...appearance.read()};
+  const fingerprint=JSON.stringify(choice);
+  if(lastAdoption?.fingerprint!==fingerprint)lastAdoption={fingerprint,id:crypto.randomUUID()};
+  const result=await api('/api/adoptions',{...choice,request_id:lastAdoption.id});
+  lastAdoption=null;appearance.reset();$('adoptDialog').close();$('petName').value='';await load();tell(result.status==='preparing'?'宝宝的模样正在准备。':'宝宝到家了。');}catch(error){$('appearancePreview').hidden=false;$('appearancePreview').textContent=error.message;}finally{submit.disabled=false;}};
 async function care(action,all=false){try{const result=await api('/api/care',{action,request_id:crypto.randomUUID(),scope:all?'all':'selected',...(all?{}:{pet_ids:[selected]})});tell(result.results.map(r=>statuses[r.status]).filter(Boolean).join('；')||'小屋还没有宝宝。');$('careDialog').close();await load();}catch(error){tell(error.message);}}
 document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>care(b.dataset.action));$('feedAll').onclick=()=>care('feed',true);
 $('previous').onclick=async()=>{offset=Math.max(0,offset-100);await load();};$('next').onclick=async()=>{offset+=100;await load();};

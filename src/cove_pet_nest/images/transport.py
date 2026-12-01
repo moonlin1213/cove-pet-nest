@@ -45,6 +45,9 @@ class ImageTransport:
                 'Do not invent physical contact, romance or birth. Grounded event: '+events[brief['event_kind']]+'. '+cast)
         else:
             details=' '.join(str(brief.get(k,'')) for k in ('identity','palette','marking'))
+            if brief.get('appearance'):
+                from ..appearance import describe
+                details += ' Keep these chosen traits in every pose: ' + describe(brief['kind'], brief['appearance'])
             features='; '.join(brief.get('features',[]))
             prompt=(style+f"A natural cute {brief.get('kind','animal')} pet, never humanoid. {details}. "
                 'Transparent RGBA background. Exactly six square cells in a 3-column 2-row sprite atlas, '

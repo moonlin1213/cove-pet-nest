@@ -26,15 +26,18 @@ class NestService:
         state['image_edit_configured']=self.jobs.transport is not None and getattr(self.jobs.transport,'can_reference',True)
         return state
 
-    def adopt(self,kind,name,request_id,*,actor):
-        result=self.store.adopt(kind,name,request_id,actor=actor)
+    def adopt(self,kind,name,request_id,*,actor,appearance=None):
+        result=self.store.adopt(kind,name,request_id,actor=actor,appearance=appearance)
         from .history import record_stage
         with self.store.write() as db:
             pet=db.execute('SELECT * FROM pets WHERE id=?',(result['pet']['id'],)).fetchone()
             if pet['status']=='ready':record_stage(db,pet,pet['created_at'])
         if result['pet']['status']=='pending':
             pet=result['pet']
-            self.jobs.enqueue(pet['id'],pet['id']+'-initial',{'stage':0,'kind':pet['kind']})
+            brief = {'stage':0, 'kind':pet['kind']}
+            if 'appearance' in pet:
+                brief['appearance'] = pet['appearance']
+            self.jobs.enqueue(pet['id'],pet['id']+'-initial',brief)
         return result
 
     def care(self,action,request_id,*,actor,pet_ids=None,scope='selected'):

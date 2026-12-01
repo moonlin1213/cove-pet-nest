@@ -22,9 +22,9 @@ def create_mcp(service):
         return result(lambda:service.state(offset=offset,limit=limit))
 
     @server.tool(name='pet_adopt',annotations=ToolAnnotations(read_only_hint=False,destructive_hint=False))
-    def pet_adopt(kind:str,name:str,request_id:str):
+    def pet_adopt(kind:str,name:str,request_id:str,appearance:dict[str,str]|None=None):
         """Adopt a pet when the user requests it. Reuse request_id on retries. Some species need image setup."""
-        return result(lambda:service.adopt(**Adoption(kind=kind,name=name,request_id=request_id).model_dump(),actor='assistant'))
+        return result(lambda:service.adopt(**Adoption(kind=kind,name=name,request_id=request_id,appearance=appearance).model_dump(),actor='assistant'))
 
     @server.tool(name='pet_care',annotations=ToolAnnotations(read_only_hint=False,destructive_hint=False))
     def pet_care(action:str,request_id:str,pet_ids:list[str]|None=None,scope:str='selected'):

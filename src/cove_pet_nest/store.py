@@ -114,9 +114,11 @@ class PetStore:
             raise NestError('invalid_adoption')
         if not isinstance(name, str) or not 1 <= len(name.strip()) <= 32 or any(ord(c)<32 for c in name):
             raise NestError('invalid_name')
-        if appearance is not None:
-            raise NestError('use_asset_import_for_custom_appearance')
+        from .appearance import normalize
+        recipe = normalize(kind, appearance)
         payload = {'op': 'adopt', 'kind': kind, 'name': name.strip()}
+        if recipe is not None:
+            payload['appearance'] = recipe
         with self.write() as db:
             previous = self.replay(db, actor, request_id, payload)
             if previous is not None:
@@ -125,12 +127,14 @@ class PetStore:
             first = db.execute('SELECT COUNT(*) FROM pets').fetchone()[0] == 0
             if first:
                 db.execute('UPDATE household SET grains=grains+36 WHERE id=1')
-            status = 'ready' if kind in ('cat', 'dog', 'egg') else 'pending'
+            status = 'ready' if recipe is None and kind in ('cat', 'dog', 'egg') else 'pending'
             db.execute('INSERT INTO pets(id,kind,name,seed,created_at,satiety,settled_at,status) VALUES(?,?,?,?,?,60,?,?)',
                        (pet_id, kind, name.strip(), seed, now, now, status))
             row = db.execute('SELECT * FROM pets WHERE id=?', (pet_id,)).fetchone()
             result = {'receipt_id': uuid.uuid4().hex, 'status': 'adopted' if status == 'ready' else 'preparing',
                       'pet': self.pet(row, now), 'grains': db.execute('SELECT grains FROM household').fetchone()[0]}
+            if recipe is not None:
+                result['pet']['appearance'] = recipe
             return self.receipt(db, actor, request_id, payload, result)
 
     def state(self, *, offset=0, limit=100):
