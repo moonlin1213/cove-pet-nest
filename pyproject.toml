@@ -4,11 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "cove-pet-nest"
-version = "0.5.0"
+version = "0.5.1"
 description = "A local pet room for people and their AI companions"
 readme = "README.md"
 requires-python = ">=3.11"
-license = "MIT"
+license = "LicenseRef-Cove-Pet-Nest-NonCommercial-1.0 AND MIT"
+license-files = ["LICENSE", "NOTICE.md", "licenses/upstream-MIT.txt"]
 dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1", "httpx>=0.28,<1", "Pillow>=10.4,<13", "mcp==2.0.0", "tzdata; platform_system == 'Windows'"]
 
 [project.optional-dependencies]
@@ -21,7 +22,7 @@ cove-pet-nest = "cove_pet_nest.cli:main"
 packages = ["src/cove_pet_nest"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/scripts", "/docs", "/examples", "/README.md", "/LICENSE", "/NOTICE.md", "/CHANGELOG.md", "/pyproject.toml", "/requirements.lock"]
+include = ["/src", "/tests", "/scripts", "/docs", "/examples", "/README.md", "/LICENSE", "/licenses", "/NOTICE.md", "/CHANGELOG.md", "/pyproject.toml", "/requirements.lock"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

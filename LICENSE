@@ -1,21 +1,17 @@
-MIT License
+Cove 灵宠屋非商业使用许可 1.0
+LicenseRef-Cove-Pet-Nest-NonCommercial-1.0
 
-Copyright (c) 2026 death34018-hue
+一、适用范围
+自 Cove 灵宠屋 v0.5.1 起，各著作权人按本许可提供其有权授权的本项目原创代码、文档和随附作品。另有许可标注的材料适用各自的条款，详见 NOTICE.md。用户对其自行提供的内容保有原有权利。
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+二、可以做什么
+在遵守本许可的前提下，著作权人授予任何人全球范围、免许可费、非独占的权利，为非商业目的使用、运行、复制、研究、修改和分发上述作品及其修改版。可以自己养宠、学习、给自己的陪伴 agent 接入，或免费分享非商业修改版。分发原版或修改版时，须一并提供本许可并保留版权和归属声明；修改版还须说明已作修改。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+三、商业使用
+未经相应著作权人事先另行书面授权，不得以获取商业利益或金钱报酬为目的使用上述作品或其修改版。商业使用包括出售软件或其修改版、收费代装或托管、将其作为收费产品或订阅服务的功能，以及利用它提供广告变现或为商业产品引流的服务。是否向最终用户收费并非唯一判断依据。个人为自己的非商业使用购买硬件、算力或模型服务，本身不构成商业使用。
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+四、既有授权与其他权利
+此前已经按 MIT 或其他许可授予的权利继续适用。本许可不限制适用法律本已允许的使用，也不授予商标权。除明确授予的权利外，相关权利由各权利人保留。
+
+五、免责声明
+在适用法律允许的范围内，作品按现状提供，著作权人不对适销性、特定用途适用性或不侵权作任何保证，也不对使用或分发作品造成的损失承担责任。

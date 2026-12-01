@@ -11,7 +11,7 @@ FoloToy 挂件已配对的用户可用图形更新包升级原小屋，再打开
 
 **除了猫、狗等常规宠物，你还可以领养神秘灵宠。** 它从一颗蛋开始，会根据你和 AI 的感情状态与日常相处信号孵化，让外观和性格带上你们共同生活的痕迹。一起读过的书、看过的电影、听过的歌、一起经历的故事……都可以由宿主记录为相处信号，参与塑造它的模样。每只神秘灵宠都有自己的底色，再加上属于你们的相处印记，成为带着你们生活痕迹的小伙伴。
 
-Cove 灵宠屋把这些小事放进一间温暖的小屋。它是一个可以接入自己 AI 应用的独立开源项目，包含本地网页、MCP 工具和 HTTP 接口，**不需要安装 Cove**。
+Cove 灵宠屋把这些小事放进一间温暖的小屋。它是一个可以接入自己 AI 应用的源码公开、仅限非商业使用的独立项目，包含本地网页、MCP 工具和 HTTP 接口，**不需要安装 Cove**。
 
 *Cove Pet Nest is a local pet room for you and your AI companion: turn visible conversation contributions into food, care for pets together, and hatch a fantasy pet shaped by shared-life signals. Integrate through stdio MCP or authenticated HTTP.*
 
@@ -231,6 +231,8 @@ v0.2.0 在 Python 3.13 / macOS ARM64 验证，45 项测试覆盖照顾、换粮�
 - [更新记录](CHANGELOG.md)
 - [许可与素材归属](NOTICE.md)
 
-本项目使用 **MIT License**，保留上游版权声明。欢迎在自己的 AI 应用里接入，也欢迎围绕核心玩法、接入体验和后续成长记录提出改进。
+自 **v0.5.1** 起，本项目原创部分采用 **Cove 灵宠屋非商业使用许可 1.0**。欢迎个人养宠、学习、修改和免费分享非商业版本。收费代装、付费托管、商业产品集成或广告变现等商业使用须事先取得权利人的书面授权。个人为养宠支付自己的模型或硬件费用可以正常使用。[完整许可](LICENSE)
+
+v0.5.0 及此前版本按当时的 MIT 许可发布。上游材料、素材清单中标为 MIT 的通用图片以及第三方依赖各自适用原许可。[许可与素材归属](NOTICE.md)
 
 维护者重建图形更新包时，使用 `scripts/build_click_update.py`，用 `--recovery-wheel` 指向从 [v0.1.0 发布页](https://github.com/moonlin1213/cove-pet-nest/releases/tag/v0.1.0) 获取的原版 wheel，用 `--pip-wheel` 和 `--tzdata-wheel` 指向离线依赖。构建脚本会校验旧版 wheel 的官方 SHA-256。
